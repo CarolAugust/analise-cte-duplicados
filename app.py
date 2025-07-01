@@ -126,7 +126,7 @@ if 'df' in st.session_state:
                 'DATA_EMISSAO': lambda x: ', '.join(sorted(set(x))),
                 'ORIGEM': lambda x: ', '.join(sorted(set(x))),
                 'FATURADO': lambda x: ', '.join(sorted(set(x))),
-                'CANCELADO': lambda x: ', '.join(sorted(set(x))),
+                'CANCELADO': lambda x: 'Sim' if 'Sim' in x.values else 'Não',
                 'OBSERVACAO': lambda x: ', '.join(sorted(set(x))),
                 'OBS_CANCELAMENTO': lambda x: ', '.join(sorted(set(x))),
                 'CHAVE_ACESSO_NFE': lambda x: ', '.join(sorted(set(x)))
