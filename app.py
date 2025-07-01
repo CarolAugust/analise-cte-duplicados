@@ -9,7 +9,7 @@ st.set_page_config(page_title="Análise CT-e Duplicados", layout="wide")
 
 # Título principal da aplicação
 st.title("🚛 Análise de Notas Duplicadas por CT-e")
-st.markdown("---") # Linha divisória
+st.markdown("---")
 
 # --- Função para adicionar emojis ao campo CANCELADO ---
 def agrupar_cancelado_com_emoji(valores):
@@ -19,7 +19,7 @@ def agrupar_cancelado_com_emoji(valores):
     elif partes == {'Não'}:
         return '🔴 Não'
     else:
-        return '🟠 Parcialmente'
+        return '🔶 Parcialmente'
 
 # --- Seção de Filtros de Data na Barra Lateral ---
 st.sidebar.header("🗓️ Filtros de Data")
@@ -75,43 +75,30 @@ def carregar_dados(data_inicio_str, data_fim_str):
         st.error(f"Erro ao conectar ou carregar dados do banco de dados: {e}")
         st.stop()
 
-# Função origem mantida igual
-# ...
+# --- Botão para Carregar os Dados ---
+if st.sidebar.button("🚀 Carregar Dados"):
+    try:
+        data_inicio_str = data_inicio.strftime('%Y-%m-%d')
+        data_fim_str = data_fim.strftime('%Y-%m-%d')
 
-# Em df_cte agrupamento: mantenha como está
-# Em resultado:
-        resultado = (
-            df_cte.groupby(['CNPJ_REMETENTE', 'NOTAS_KEY'])
-            .agg({
-                'NUM_CONHECIMENTO': lambda x: ', '.join(sorted(set(x))),
-                'NOTA_FISCAL': lambda x: ', '.join(sorted(set([n for sublist in x for n in sublist]))),
-                'DATA_EMISSAO': lambda x: ', '.join(sorted(set(x))),
-                'ORIGEM': lambda x: ', '.join(sorted(set(x))),
-                'FATURADO': lambda x: ', '.join(sorted(set(x))),
-                'CANCELADO': agrupar_cancelado_com_emoji,
-                'OBSERVACAO': lambda x: ', '.join(sorted(set(x))),
-                'OBS_CANCELAMENTO': lambda x: ', '.join(sorted(set(x))),
-                'CHAVE_ACESSO_NFE': lambda x: ', '.join(sorted(set(x)))
-            })
-            .reset_index()
-            .rename(columns={
-                'NUM_CONHECIMENTO': 'CTES',
-                'NOTA_FISCAL': 'NOTAS',
-                'ORIGEM': 'ORIGEM'
-            })
-        )
+        with st.spinner("🔄 Carregando dados..."):
+            df = carregar_dados(data_inicio_str, data_fim_str)
 
-# Em advanced_validation_grouped:
-        advanced_validation_grouped = df_advanced_unique_ctes.groupby('NOTA_FISCAL').agg(
-            CNPJ_REMETENTE=('CNPJ_REMETENTE', lambda x: ', '.join(sorted(set(x)))),
-            REMETENTE=('REMETENTE', lambda x: ', '.join(sorted(set(x)))),
-            CTES=('NUM_CONHECIMENTO', lambda x: ', '.join(sorted(set(x)))),
-            DATA_EMISSAO=('DATA_EMISSAO', lambda x: ', '.join(sorted(set(x)))),
-            ORIGEM=('ORIGEM', lambda x: ', '.join(sorted(set(x)))),
-            FATURADO=('FATURADO', lambda x: ', '.join(sorted(set(x)))),
-            CANCELADO=('CANCELADO', agrupar_cancelado_com_emoji),
-            OBSERVACAO=('OBSERVACAO', lambda x: ', '.join(sorted(set(x)))),
-            OBS_CANCELAMENTO=('OBS_CANCELAMENTO', lambda x: ', '.join(sorted(set(x)))),
-            CHAVE_ACESSO_NFE=('CHAVE_ACESSO_NFE', lambda x: ', '.join(sorted(set(x)))),
-            QTD_CTES=('NUM_CONHECIMENTO', 'nunique')
-        ).reset_index()
+        if df is not None:
+            df['NOTA_FISCAL'] = df['NOTA_FISCAL'].astype(str).str.zfill(9)
+            df['CNPJ_REMETENTE'] = df['CNPJ_REMETENTE'].astype(str).str.zfill(14)
+            df['SERIE'] = df['SERIE'].astype(str).str.zfill(3)
+            df['ORIGEM'] = df['SERIE'].apply(lambda s: {'001': 'KMM', '003': 'SSW', '030': 'MULTI'}.get(s, 'DESCONHECIDO')).str.upper()
+            df['NUM_CONHECIMENTO'] = df['NUM_CONHECIMENTO'].astype(str)
+            df['DATA_EMISSAO'] = pd.to_datetime(df['DATA_EMISSAO']).dt.strftime('%d/%m/%Y')
+
+            df['FATURADO'] = df['FATURADO'].apply(lambda x: 'Sim' if x else 'Não')
+            df['CANCELADO'] = df['CANCELADO'].apply(lambda x: 'Sim' if pd.notnull(x) else 'Não')
+            df['OBSERVACAO'] = df['OBSERVACAO'].fillna('')
+            df['OBS_CANCELAMENTO'] = df['OBS_CANCELAMENTO'].fillna('')
+            df['CHAVE_ACESSO_NFE'] = df['CHAVE_ACESSO_NFE'].fillna('')
+
+            st.session_state['df'] = df
+            st.sidebar.success("✅ Dados carregados com sucesso!")
+    except Exception as e:
+        st.sidebar.error(f"❌ Erro na execução: {e}")
