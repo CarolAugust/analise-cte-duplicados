@@ -96,7 +96,7 @@ if st.sidebar.button("🚀 Carregar Dados"):
             df['DATA_EMISSAO'] = pd.to_datetime(df['DATA_EMISSAO']).dt.strftime('%d/%m/%Y')
 
             df['FATURADO'] = df['FATURADO'].apply(lambda x: 'Sim' if x else 'Não')
-            df['CANCELADO'] = df['CANCELADO'].apply(lambda x: 'Sim' if x else 'Não')
+            df['CANCELADO'] = df['CANCELADO'].apply(lambda x: 'Sim' if pd.notnull(x) else 'Não')
             df['OBSERVACAO'] = df['OBSERVACAO'].fillna('')
             df['OBS_CANCELAMENTO'] = df['OBS_CANCELAMENTO'].fillna('')
             df['CHAVE_ACESSO_NFE'] = df['CHAVE_ACESSO_NFE'].fillna('')
